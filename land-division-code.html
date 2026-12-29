@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Land Division</title>
+<style>
+  * { box-sizing: border-box; }
+  html { background: #ffffff; }
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: #111111;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 19px;
+    line-height: 1.55;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 22px 16px 56px; }
+  h1 { font-size: 36px; line-height: 1.2; margin: 4px 0 6px; }
+  h2 { font-size: 27px; line-height: 1.25; margin: 0 0 12px; }
+  h3 { font-size: 23px; line-height: 1.3; margin: 0; }
+  p { margin: 0 0 12px; }
+  .intro { font-size: 20px; max-width: 760px; }
+  .box {
+    border: 2px solid #9a9a9a;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 22px 0;
+    background: #ffffff;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 14px;
+    align-items: end;
+  }
+  label { display: block; font-weight: bold; margin-bottom: 6px; }
+  input, select, textarea {
+    width: 100%;
+    min-height: 54px;
+    font: inherit;
+    color: #111111;
+    background: #ffffff;
+    border: 2px solid #666666;
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  input:focus, select:focus, textarea:focus, button:focus-visible {
+    outline: 4px solid #b7d8ff;
+    outline-offset: 2px;
+  }
+  button {
+    min-height: 54px;
+    font: inherit;
+    font-weight: bold;
+    border-radius: 8px;
+    border: 2px solid #14532d;
+    padding: 10px 20px;
+    cursor: pointer;
+    background: #ffffff;
+    color: #14532d;
+  }
+  button.primary { background: #14532d; color: #ffffff; }
+  button.plain { border-color: #444444; color: #111111; }
+  button.danger { border-color: #9b1c1c; color: #9b1c1c; }
+  button.small { min-height: 50px; padding: 8px 16px; font-size: 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .note { font-size: 17px; color: #333333; }
+  .error {
+    display: none;
+    border: 2px solid #9b1c1c;
+    background: #fff5f5;
+    color: #7f1d1d;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin: 14px 0;
+    font-weight: bold;
+  }
+  .error.show { display: block; }
+  .success {
+    display: none;
+    border: 2px solid #14532d;
+    background: #f2fbf4;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin: 14px 0;
+    font-weight: bold;
+  }
+  .success.show { display: block; }
+  .summary {
+    display: flex; flex-wrap: wrap; gap: 10px 28px;
+    border-top: 2px solid #111111; border-bottom: 2px solid #111111;
+    padding: 12px 2px; margin: 20px 0 4px; font-size: 20px;
+  }
+  .family { border: 2px solid #666666; border-radius: 10px; padding: 20px; margin: 24px 0; }
+  .family-head { border-bottom: 2px solid #cccccc; padding-bottom: 14px; margin-bottom: 8px; }
+  .person { padding: 16px 0 6px; }
+  .children { margin-left: 18px; padding-left: 22px; border-left: 3px solid #bbbbbb; }
+  .person-name { font-size: 24px; font-weight: bold; line-height: 1.3; }
+  .land-line { font-size: 22px; margin: 2px 0; }
+  .land-line strong { font-size: 24px; }
+  .detail { color: #222222; margin: 2px 0; }
+  .sold-line { color: #7f1d1d; font-weight: bold; margin: 2px 0; }
+  .bought-line { color: #14532d; font-weight: bold; margin: 2px 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 10px 0 6px; }
+  .panel {
+    border: 2px solid #14532d;
+    border-radius: 10px;
+    padding: 18px;
+    margin: 14px 0;
+    background: #ffffff;
+  }
+  .panel h3 { margin-bottom: 10px; }
+  .panel .form-grid { grid-template-columns: 1fr 1fr; }
+  .radio-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 14px; }
+  .radio-row label {
+    display: flex; align-items: center; gap: 10px;
+    border: 2px solid #666666; border-radius: 8px;
+    padding: 12px 16px; margin: 0; cursor: pointer; min-height: 54px;
+  }
+  .radio-row input { width: 26px; height: 26px; min-height: 26px; accent-color: #14532d; }
+  .final { border-top: 2px solid #111111; margin-top: 20px; padding-top: 16px; }
+  .final table, .record table { width: 100%; border-collapse: collapse; font-size: 20px; }
+  .final th, .final td, .record th, .record td {
+    text-align: left; padding: 10px 8px; border-bottom: 1px solid #bbbbbb; vertical-align: top;
+  }
+  .final td.amount, .final th.amount { text-align: right; white-space: nowrap; }
+  .empty {
+    border: 2px dashed #888888; border-radius: 10px;
+    padding: 26px 20px; text-align: center; margin: 24px 0;
+  }
+  .tools .row { margin-top: 12px; }
+  .hidden-file { display: none; }
+  @media (max-width: 700px) {
+    body { font-size: 18px; }
+    main { padding: 16px 12px 48px; }
+    h1 { font-size: 31px; }
+    .box, .family { padding: 16px 14px; }
+    .form-grid, .panel .form-grid { grid-template-columns: 1fr; }
+    .children { margin-left: 4px; padding-left: 14px; }
+    .actions button { flex: 1 1 42%; }
+    .final table, .record table { font-size: 18px; }
+    .record td, .record th { padding: 9px 4px; }
+  }
+  @media print {
+    .no-print { display: none !important; }
+    main { max-width: none; padding: 0; }
+    .family, .box { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Land Division</h1>
+  <p class="intro">Add a person and his land. Then add his sons — the land will divide equally among the sons by itself. If someone sells land, use <strong>Sell Land</strong>: his land will become less and the buyer&rsquo;s land will increase.</p>
+
+  <section class="box no-print" aria-labelledby="add-heading">
+    <h2 id="add-heading">Add a Person</h2>
+    <div class="form-grid">
+      <div>
+        <label for="new-name">Person&rsquo;s name (नाम)</label>
+        <input id="new-name" type="text" autocomplete="off" placeholder="Example: Ram Singh" />
+      </div>
+      <div>
+        <label for="new-land">How much land? (जमीन)</label>
+        <input id="new-land" type="number" inputmode="decimal" min="0" step="any" placeholder="Example: 12" />
+      </div>
+      <div>
+        <label for="new-unit">Unit</label>
+        <select id="new-unit"></select>
+      </div>
+    </div>
+    <div id="add-error" class="error" role="alert"></div>
+    <p style="margin-top:16px"><button type="button" class="primary" id="add-person-btn">Add Person</button></p>
+    <p class="note">After adding, press <strong>&ldquo;Add Son&rdquo;</strong> under his name to divide the land among his sons.</p>
+  </section>
+
+  <div id="message" class="success" role="status"></div>
+  <div id="summary"></div>
+  <div id="families"></div>
+
+  <section class="box record" id="record-box" aria-labelledby="record-heading" hidden>
+    <h2 id="record-heading">Land Sold — Record</h2>
+    <div id="record-list"></div>
+    <p class="note">If a sale was entered by mistake, press <strong>Cancel Sale</strong> and the land will go back.</p>
+  </section>
+
+  <section class="box tools no-print" aria-labelledby="tools-heading">
+    <h2 id="tools-heading">Save Your Data</h2>
+    <p>Download the data file and keep it safe. Next time, press <strong>Load Data File</strong> and choose that file — all names and land will come back.</p>
+    <div class="row">
+      <button type="button" id="download-btn">Download Data File</button>
+      <button type="button" class="plain" id="load-btn">Load Data File</button>
+      <input class="hidden-file" id="load-file" type="file" accept=".json,application/json" />
+      <button type="button" class="plain" id="copy-btn">Copy Final Shares</button>
+      <button type="button" class="plain" id="example-btn">See an Example</button>
+      <button type="button" class="danger" id="clear-btn">Clear All</button>
+    </div>
+    <div id="tools-error" class="error" role="alert"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var UNITS = [
+    { key: "bigha",   label: "Bigha (बीघा)",        sqft: 27225 },
+    { key: "biswa",   label: "Biswa (बिस्वा)",       sqft: 1361.25 },
+    { key: "acre",    label: "Acre (एकड़)",          sqft: 43560 },
+    { key: "hectare", label: "Hectare (हेक्टेयर)",   sqft: 107639.104 },
+    { key: "kanal",   label: "Kanal (कनाल)",         sqft: 5445 },
+    { key: "marla",   label: "Marla (मरला)",         sqft: 272.25 },
+    { key: "gaj",     label: "Gaj / Sq. Yard (गज)",  sqft: 9 },
+    { key: "sqft",    label: "Sq. Feet",             sqft: 1 },
+    { key: "sqm",     label: "Sq. Metre",            sqft: 10.7639104 }
+  ];
+  function unitLabel(key) {
+    for (var i = 0; i < UNITS.length; i++) if (UNITS[i].key === key) return UNITS[i].label;
+    return key;
+  }
+  function unitShort(key) {
+    for (var i = 0; i < UNITS.length; i++) if (UNITS[i].key === key) return UNITS[i].label.split(" (")[0];
+    return "Unit";
+  }
+  function knownUnit(key) {
+    for (var i = 0; i < UNITS.length; i++) if (UNITS[i].key === key) return key;
+    return "bigha";
+  }
+  function unitSqft(key) {
+    for (var i = 0; i < UNITS.length; i++) if (UNITS[i].key === key) return UNITS[i].sqft;
+    return 1;
+  }
+  function convert(amount, fromKey, toKey) {
+    if (fromKey === toKey) return amount;
+    return amount * unitSqft(fromKey) / unitSqft(toKey);
+  }
+
+  var state = { roots: [], sales: [] };
+  var openPanel = null; // { type: 'son'|'sell'|'edit'|'delete', id: string }
+
+  function uid() {
+    return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function fmt(n) {
+    if (!isFinite(n)) return "0";
+    var rounded = Math.round(n * 10000) / 10000;
+    if (Math.abs(rounded) < 0.00005) rounded = 0;
+    var text = rounded.toLocaleString("en-IN", { maximumFractionDigits: 4 });
+    var approx = Math.abs(n - rounded) > 0.00001;
+    return (approx ? "≈ " : "") + text;
+  }
+  function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+  /* ---------- tree helpers ---------- */
+  function makePerson(name, base, unit) {
+    return { id: uid(), name: name, base: base, unit: unit, adj: 0, children: [] };
+  }
+  // Returns { node, parent, root, ancestors: [ids] } or null
+  function findPerson(id) {
+    var found = null;
+    function walk(node, parent, root, ancestors) {
+      if (found) return;
+      if (node.id === id) { found = { node: node, parent: parent, root: root, ancestors: ancestors.slice() }; return; }
+      for (var i = 0; i < node.children.length; i++) {
+        walk(node.children[i], node, root, ancestors.concat(node.id));
+        if (found) return;
+      }
+    }
+    for (var i = 0; i < state.roots.length; i++) {
+      walk(state.roots[i], null, state.roots[i], []);
+      if (found) break;
+    }
+    return found;
+  }
+  function allPersons() {
+    var list = [];
+    function walk(node, root, ancestors) {
+      list.push({ node: node, root: root, ancestors: ancestors.slice() });
+      node.children.forEach(function (c) { walk(c, root, ancestors.concat(node.id)); });
+    }
+    state.roots.forEach(function (r) { walk(r, r, []); });
+    return list;
+  }
+  function subtreeIds(node) {
+    var ids = [node.id];
+    node.children.forEach(function (c) { ids = ids.concat(subtreeIds(c)); });
+    return ids;
+  }
+  // Effective land for every person: root base + own buy/sell adjustment,
+  // divided equally among sons, each son's own adjustment added on top.
+  function computeLand() {
+    var map = {}; // id -> { inherited, effective, shareNum, shareDen }
+    function walk(node, inherited, shareNum, shareDen) {
+      var effective = inherited + (node.adj || 0);
+      map[node.id] = { inherited: inherited, effective: effective, shareNum: shareNum, shareDen: shareDen };
+      if (node.children.length) {
+        var each = effective / node.children.length;
+        var den = shareDen * node.children.length;
+        var g = gcd(shareNum, den);
+        node.children.forEach(function (c) { walk(c, each, shareNum / g, den / g); });
+      }
+    }
+    state.roots.forEach(function (r) { walk(r, r.base || 0, 1, 1); });
+    return map;
+  }
+  function leavesOf(root, landMap) {
+    var leaves = [];
+    (function walk(node) {
+      if (!node.children.length) { leaves.push({ node: node, land: landMap[node.id].effective }); return; }
+      node.children.forEach(walk);
+    })(root);
+    return leaves;
+  }
+  // Name of a person whose final land would go below zero, or null.
+  function negativePersonName() {
+    var landMap = computeLand();
+    var bad = null;
+    state.roots.forEach(function (root) {
+      leavesOf(root, landMap).forEach(function (leaf) {
+        if (!bad && leaf.land < -0.000001) bad = leaf.node.name;
+      });
+      if (!bad && landMap[root.id].effective < -0.000001) bad = root.name;
+    });
+    return bad;
+  }
+
+  /* ---------- rendering ---------- */
+  var familiesEl = document.getElementById("families");
+  var summaryEl = document.getElementById("summary");
+  var recordBox = document.getElementById("record-box");
+  var recordList = document.getElementById("record-list");
+  var messageEl = document.getElementById("message");
+
+  function showMessage(text) {
+    messageEl.textContent = text;
+    messageEl.classList.add("show");
+  }
+  function clearMessage() { messageEl.classList.remove("show"); messageEl.textContent = ""; }
+
+  function unitOptions(selected) {
+    return UNITS.map(function (u) {
+      return '<option value="' + u.key + '"' + (u.key === selected ? " selected" : "") + ">" + esc(u.label) + "</option>";
+    }).join("");
+  }
+
+  function saleLinesFor(personId, rootUnit) {
+    var lines = "";
+    state.sales.forEach(function (s) {
+      if (s.sellerId === personId) {
+        var buyer = findPerson(s.buyerId);
+        lines += '<p class="sold-line">Sold ' + fmt(s.amountSeller) + " " + esc(unitShort(s.sellerUnit)) +
+          " to " + esc(buyer ? buyer.node.name : s.buyerName) + "</p>";
+      }
+      if (s.buyerId === personId) {
+        var seller = findPerson(s.sellerId);
+        var amt = s.amountBuyer;
+        lines += '<p class="bought-line">Bought ' + fmt(amt) + " " + esc(unitShort(s.buyerUnit)) +
+          " from " + esc(seller ? seller.node.name : s.sellerName) + "</p>";
+      }
+    });
+    return lines;
+  }
+
+  function panelHtml(type, info, landMap) {
+    var node = info.node, root = info.root;
+    var unit = unitShort(root.unit);
+    if (type === "son") {
+      return '<div class="panel no-print"><h3>Add son of ' + esc(node.name) + "</h3>" +
+        '<p>' + esc(node.name) + " has <strong>" + fmt(landMap[node.id].effective) + " " + esc(unit) + "</strong>. " +
+        (node.children.length
+          ? "His land is now divided among " + node.children.length + (node.children.length === 1 ? " son" : " sons") + ". Adding one more son will divide it again equally."
+          : "When you add sons, his land will divide equally among them.") + "</p>" +
+        '<label for="son-names-' + node.id + '">Son&rsquo;s name (बेटे का नाम)</label>' +
+        '<input id="son-names-' + node.id + '" type="text" autocomplete="off" placeholder="Example: Mohan" />' +
+        '<p class="note">To add many sons at once, write names with commas: Mohan, Sohan, Rohan</p>' +
+        '<div class="error" id="panel-error" role="alert"></div>' +
+        '<div class="row"><button type="button" class="primary small" data-action="confirm-son" data-id="' + node.id + '">Add Son and Divide Land</button>' +
+        '<button type="button" class="plain small" data-action="close-panel">Cancel</button></div></div>';
+    }
+    if (type === "sell") {
+      var sellerLand = landMap[node.id].effective;
+      var others = allPersons().filter(function (p) {
+        if (p.node.id === node.id) return false;
+        if (info.ancestors.indexOf(p.node.id) !== -1) return false;      // father/grandfather
+        if (subtreeIds(node).indexOf(p.node.id) !== -1) return false;    // own sons/grandsons
+        return true;
+      });
+      var options = others.map(function (p) {
+        return '<option value="' + p.node.id + '">' + esc(p.node.name) + " (family of " + esc(p.root.name) + ")</option>";
+      }).join("");
+      return '<div class="panel no-print"><h3>' + esc(node.name) + " sells land</h3>" +
+        "<p>" + esc(node.name) + " has <strong>" + fmt(sellerLand) + " " + esc(unit) + "</strong>" +
+        (node.children.length ? " in total, divided among his sons. Selling will reduce the total, so every son&rsquo;s share will become a little less." : ".") + "</p>" +
+        '<div class="form-grid"><div>' +
+        '<label for="sell-amount-' + node.id + '">How much land is he selling? (' + esc(unit) + ")</label>" +
+        '<input id="sell-amount-' + node.id + '" type="number" inputmode="decimal" min="0" step="any" placeholder="Example: 2" />' +
+        "</div></div>" +
+        '<p style="margin-top:14px"><strong>To whom is he selling? (किसको बेची?)</strong></p>' +
+        '<div class="radio-row">' +
+        (others.length ? '<label><input type="radio" name="buyer-type-' + node.id + '" value="existing" checked /> A person already in this list</label>' : "") +
+        '<label><input type="radio" name="buyer-type-' + node.id + '" value="new"' + (others.length ? "" : " checked") + " /> A new person</label>" +
+        "</div>" +
+        (others.length
+          ? '<div id="buyer-existing-' + node.id + '"><label for="sell-buyer-' + node.id + '">Buyer&rsquo;s name</label>' +
+            '<select id="sell-buyer-' + node.id + '">' + options + "</select>" +
+            '<p class="note">The sold land will be added to the buyer&rsquo;s land.</p></div>'
+          : "") +
+        '<div id="buyer-new-' + node.id + '"' + (others.length ? ' style="display:none"' : "") + ">" +
+        '<label for="sell-new-name-' + node.id + '">New buyer&rsquo;s name</label>' +
+        '<input id="sell-new-name-' + node.id + '" type="text" autocomplete="off" placeholder="Example: Suresh Kumar" />' +
+        '<p class="note">He will be added as a new person with this bought land. You can add his sons under him later.</p></div>' +
+        '<div class="error" id="panel-error" role="alert"></div>' +
+        '<div class="row" style="margin-top:14px"><button type="button" class="primary small" data-action="confirm-sell" data-id="' + node.id + '">Confirm Sale</button>' +
+        '<button type="button" class="plain small" data-action="close-panel">Cancel</button></div></div>';
+    }
+    if (type === "edit") {
+      var isRoot = info.parent === null;
+      return '<div class="panel no-print"><h3>Edit ' + esc(node.name) + "</h3>" +
+        '<div class="form-grid"><div>' +
+        '<label for="edit-name-' + node.id + '">Name</label>' +
+        '<input id="edit-name-' + node.id + '" type="text" autocomplete="off" value="' + esc(node.name) + '" />' +
+        "</div>" +
+        (isRoot
+          ? '<div><label for="edit-land-' + node.id + '">Total land (' + esc(unit) + ")</label>" +
+            '<input id="edit-land-' + node.id + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(node.base) + '" />' +
+            '<label for="edit-unit-' + node.id + '" style="margin-top:12px">Unit</label>' +
+            '<select id="edit-unit-' + node.id + '">' + unitOptions(root.unit) + "</select></div>"
+          : "") +
+        "</div>" +
+        (isRoot ? '<p class="note">Changing total land will recalculate every son&rsquo;s share. Changing only the unit keeps the same number (for example, 12 Bigha becomes 12 Acre) — it does not convert.</p>' : "") +
+        '<div class="error" id="panel-error" role="alert"></div>' +
+        '<div class="row" style="margin-top:14px"><button type="button" class="primary small" data-action="confirm-edit" data-id="' + node.id + '">Save Changes</button>' +
+        '<button type="button" class="plain small" data-action="close-panel">Cancel</button></div></div>';
+    }
+    if (type === "delete") {
+      var involved = state.sales.some(function (s) {
+        var ids = subtreeIds(node);
+        return ids.indexOf(s.sellerId) !== -1 || ids.indexOf(s.buyerId) !== -1;
+      });
+      return '<div class="panel no-print"><h3>Remove ' + esc(node.name) + "?</h3>" +
+        (involved
+          ? "<p>" + esc(node.name) + " (or his son) has a land sale in the record below. First cancel that sale, then remove him.</p>"
+          : "<p>" + esc(node.name) + (node.children.length ? " and all his sons below him" : "") +
+            " will be removed." + (info.parent ? " His brothers&rsquo; shares will become bigger." : "") + "</p>") +
+        '<div class="row">' +
+        (involved ? "" : '<button type="button" class="danger small" data-action="confirm-delete" data-id="' + node.id + '">Yes, Remove</button>') +
+        '<button type="button" class="plain small" data-action="close-panel">Cancel</button></div></div>';
+    }
+    return "";
+  }
+
+  function personHtml(node, root, parent, ancestors, landMap) {
+    var info = { node: node, parent: parent, root: root, ancestors: ancestors };
+    var land = landMap[node.id];
+    var unit = unitShort(root.unit);
+    var html = '<div class="person">';
+    html += '<div class="person-name">' + esc(node.name) + "</div>";
+    html += '<p class="land-line">Land: <strong>' + fmt(land.effective) + " " + esc(unit) + "</strong></p>";
+    if (parent) {
+      var pct = land.shareDen ? Math.round(10000 * land.shareNum / land.shareDen) / 100 : 0;
+      html += '<p class="detail">Share in family land: ' + land.shareNum + "/" + land.shareDen +
+        " (" + pct.toLocaleString("en-IN", { maximumFractionDigits: 2 }) + "%)</p>";
+    }
+    if (node.children.length) {
+      html += '<p class="detail">Divided equally among ' + node.children.length +
+        (node.children.length === 1 ? " son" : " sons") + " — each son&rsquo;s share is " +
+        fmt(land.effective / node.children.length) + " " + esc(unit) +
+        " (before his own buying or selling).</p>";
+    }
+    html += saleLinesFor(node.id, root.unit);
+    html += '<div class="actions no-print">' +
+      '<button type="button" class="small" data-action="open-son" data-id="' + node.id + '" aria-label="Add son of ' + esc(node.name) + '">Add Son</button>' +
+      '<button type="button" class="small plain" data-action="open-sell" data-id="' + node.id + '" aria-label="Sell land of ' + esc(node.name) + '">Sell Land</button>' +
+      '<button type="button" class="small plain" data-action="open-edit" data-id="' + node.id + '" aria-label="Edit ' + esc(node.name) + '">Edit</button>' +
+      '<button type="button" class="small danger" data-action="open-delete" data-id="' + node.id + '" aria-label="Remove ' + esc(node.name) + '">Remove</button>' +
+      "</div>";
+    if (openPanel && openPanel.id === node.id) html += panelHtml(openPanel.type, info, landMap);
+    if (node.children.length) {
+      html += '<div class="children">';
+      node.children.forEach(function (c) {
+        html += personHtml(c, root, node, ancestors.concat(node.id), landMap);
+      });
+      html += "</div>";
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function render() {
+    var landMap = computeLand();
+
+    if (!state.roots.length) {
+      summaryEl.innerHTML = "";
+      familiesEl.innerHTML =
+        '<div class="empty"><h2>No person added yet</h2>' +
+        "<p>Write a person&rsquo;s name and his land in the box above, then press <strong>Add Person</strong>.</p>" +
+        "<p>Or press <strong>See an Example</strong> at the bottom to understand how it works.</p></div>";
+    } else {
+      var totals = {};
+      state.roots.forEach(function (root) {
+        leavesOf(root, landMap).forEach(function (leaf) {
+          totals[root.unit] = (totals[root.unit] || 0) + leaf.land;
+        });
+      });
+      var totalText = Object.keys(totals).map(function (k) {
+        return fmt(totals[k]) + " " + unitShort(k);
+      }).join(" &nbsp;+&nbsp; ");
+      summaryEl.innerHTML = '<div class="summary"><span><strong>' + state.roots.length +
+        (state.roots.length === 1 ? " family" : " families") + '</strong></span>' +
+        "<span>Total land now: <strong>" + totalText + "</strong></span></div>";
+
+      familiesEl.innerHTML = state.roots.map(function (root) {
+        var leaves = leavesOf(root, landMap);
+        var unit = unitShort(root.unit);
+        var finalRows = leaves.map(function (leaf) {
+          return "<tr><td>" + esc(leaf.node.name) + '</td><td class="amount"><strong>' +
+            fmt(leaf.land) + " " + esc(unit) + "</strong></td></tr>";
+        }).join("");
+        return '<section class="family"><div class="family-head"><h2>Family of ' + esc(root.name) + "</h2></div>" +
+          personHtml(root, root, null, [], landMap) +
+          '<div class="final"><h3>Final shares — who has how much land</h3>' +
+          "<table><thead><tr><th>Name</th><th class=\"amount\">Land</th></tr></thead><tbody>" +
+          finalRows + "</tbody></table></div></section>";
+      }).join("");
+    }
+
+    if (state.sales.length) {
+      recordBox.hidden = false;
+      recordList.innerHTML = "<table><thead><tr><th>Seller</th><th>Buyer</th><th>Land sold</th><th class=\"no-print\"></th></tr></thead><tbody>" +
+        state.sales.map(function (s) {
+          var seller = findPerson(s.sellerId), buyer = findPerson(s.buyerId);
+          var amountText = fmt(s.amountSeller) + " " + unitShort(s.sellerUnit);
+          if (s.sellerUnit !== s.buyerUnit) {
+            amountText += " (= " + fmt(s.amountBuyer) + " " + unitShort(s.buyerUnit) + ")";
+          }
+          return "<tr><td>" + esc(seller ? seller.node.name : s.sellerName) + "</td><td>" +
+            esc(buyer ? buyer.node.name : s.buyerName) + "</td><td>" + esc(amountText) + "</td>" +
+            '<td class="no-print"><button type="button" class="small danger" data-action="cancel-sale" data-id="' + s.id + '">Cancel Sale</button></td></tr>';
+        }).join("") + "</tbody></table>";
+    } else {
+      recordBox.hidden = true;
+      recordList.innerHTML = "";
+    }
+
+    // Buyer type radio toggling inside the sell panel
+    if (openPanel && openPanel.type === "sell") {
+      var radios = document.querySelectorAll('input[name="buyer-type-' + openPanel.id + '"]');
+      radios.forEach(function (radio) {
+        radio.addEventListener("change", function () {
+          var ex = document.getElementById("buyer-existing-" + openPanel.id);
+          var nw = document.getElementById("buyer-new-" + openPanel.id);
+          if (ex) ex.style.display = radio.value === "existing" && radio.checked ? "" : "none";
+          if (nw) nw.style.display = radio.value === "new" && radio.checked ? "" : "none";
+        });
+      });
+    }
+    var firstInput = document.querySelector(".panel input[type='text'], .panel input[type='number']");
+    if (firstInput && openPanel) firstInput.focus();
+  }
+
+  function panelError(text) {
+    var el = document.getElementById("panel-error");
+    if (el) { el.textContent = text; el.classList.add("show"); }
+  }
+
+  /* ---------- actions ---------- */
+  function addPerson() {
+    var name = document.getElementById("new-name").value.trim();
+    var landText = document.getElementById("new-land").value.trim();
+    var unit = document.getElementById("new-unit").value;
+    var err = document.getElementById("add-error");
+    err.classList.remove("show");
+    var land = Number(landText);
+    if (!name) { err.textContent = "Please write the person’s name."; err.classList.add("show"); return; }
+    if (landText === "" || !isFinite(land) || land < 0) {
+      err.textContent = "Please write how much land he has. It can be 0, but not less than 0.";
+      err.classList.add("show"); return;
+    }
+    state.roots.push(makePerson(name, land, unit));
+    document.getElementById("new-name").value = "";
+    document.getElementById("new-land").value = "";
+    openPanel = null;
+    showMessage(name + " added with " + fmt(land) + " " + unitShort(unit) + ". Now press “Add Son” under his name to divide the land among his sons.");
+    render();
+  }
+
+  function confirmSon(id) {
+    var info = findPerson(id);
+    if (!info) return;
+    var input = document.getElementById("son-names-" + id);
+    var names = input.value.split(/[,\n]/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!names.length) { panelError("Please write the son’s name."); return; }
+    var added = names.map(function (n) { return makePerson(n, null, null); });
+    added.forEach(function (c) { info.node.children.push(c); });
+    var bad = negativePersonName();
+    if (bad) {
+      info.node.children.length -= added.length;
+      panelError("Adding a son now will make " + bad + "’s land less than zero, because some land was already sold. Cancel that sale first, or do not add this son.");
+      return;
+    }
+    openPanel = null;
+    var landMap = computeLand();
+    showMessage(names.join(", ") + " added. " + info.node.name + "’s land is now divided equally among " +
+      info.node.children.length + (info.node.children.length === 1 ? " son" : " sons") +
+      " — each son’s share is " + fmt(landMap[id].effective / info.node.children.length) + " " + unitShort(info.root.unit) + ".");
+    render();
+  }
+
+  function confirmSell(id) {
+    var info = findPerson(id);
+    if (!info) return;
+    var seller = info.node, sellerUnit = info.root.unit;
+    var amountText = document.getElementById("sell-amount-" + id).value.trim();
+    var amount = Number(amountText);
+    var landMap = computeLand();
+    var sellerLand = landMap[id].effective;
+    if (amountText === "" || !isFinite(amount) || amount <= 0) {
+      panelError("Please write how much land he is selling. It must be more than 0."); return;
+    }
+    if (amount > sellerLand + 0.000001) {
+      panelError(seller.name + " has only " + fmt(sellerLand) + " " + unitShort(sellerUnit) +
+        ". He cannot sell " + fmt(amount) + " " + unitShort(sellerUnit) + "."); return;
+    }
+    var typeRadio = document.querySelector('input[name="buyer-type-' + id + '"]:checked');
+    var buyerType = typeRadio ? typeRadio.value : "new";
+    var buyerNode, buyerRoot, isNewBuyer = false;
+    if (buyerType === "existing") {
+      var buyerId = document.getElementById("sell-buyer-" + id).value;
+      var buyerInfo = findPerson(buyerId);
+      if (!buyerInfo) { panelError("Please choose the buyer’s name."); return; }
+      buyerNode = buyerInfo.node; buyerRoot = buyerInfo.root;
+    } else {
+      var buyerName = document.getElementById("sell-new-name-" + id).value.trim();
+      if (!buyerName) { panelError("Please write the new buyer’s name."); return; }
+      buyerNode = makePerson(buyerName, 0, sellerUnit);
+      buyerRoot = buyerNode;
+      isNewBuyer = true;
+    }
+    var amountBuyer = convert(amount, sellerUnit, buyerRoot.unit);
+
+    seller.adj = (seller.adj || 0) - amount;
+    buyerNode.adj = (buyerNode.adj || 0) + amountBuyer;
+    if (isNewBuyer) state.roots.push(buyerNode);
+
+    var bad = negativePersonName();
+    if (bad) {
+      seller.adj += amount;
+      buyerNode.adj -= amountBuyer;
+      if (isNewBuyer) state.roots.pop();
+      panelError("Selling this much will make " + bad + "’s land less than zero, because land was already sold earlier. Sell less land, or cancel the old sale first.");
+      return;
+    }
+
+    state.sales.push({
+      id: uid(),
+      sellerId: seller.id, buyerId: buyerNode.id,
+      sellerName: seller.name, buyerName: buyerNode.name,
+      amountSeller: amount, amountBuyer: amountBuyer,
+      sellerUnit: sellerUnit, buyerUnit: buyerRoot.unit,
+      buyerWasNew: isNewBuyer
+    });
+    openPanel = null;
+    var after = computeLand();
+    showMessage("Sale done. " + seller.name + " sold " + fmt(amount) + " " + unitShort(sellerUnit) +
+      " to " + buyerNode.name + ". Now " + seller.name + " has " + fmt(after[seller.id].effective) + " " + unitShort(sellerUnit) +
+      " and " + buyerNode.name + " has " + fmt(after[buyerNode.id].effective) + " " + unitShort(buyerRoot.unit) + ".");
+    render();
+  }
+
+  function cancelSale(saleId) {
+    var index = -1;
+    state.sales.forEach(function (s, i) { if (s.id === saleId) index = i; });
+    if (index === -1) return;
+    var sale = state.sales[index];
+    var seller = findPerson(sale.sellerId);
+    var buyer = findPerson(sale.buyerId);
+    if (seller) seller.node.adj = (seller.node.adj || 0) + sale.amountSeller;
+    if (buyer) buyer.node.adj = (buyer.node.adj || 0) - sale.amountBuyer;
+    state.sales.splice(index, 1);
+    // A buyer who was created only for this sale and now has nothing is removed.
+    if (buyer && sale.buyerWasNew && buyer.parent === null &&
+        !buyer.node.children.length && Math.abs(buyer.node.base || 0) < 0.000001 &&
+        Math.abs(buyer.node.adj || 0) < 0.000001) {
+      state.roots = state.roots.filter(function (r) { return r.id !== buyer.node.id; });
+    }
+    openPanel = null;
+    showMessage("Sale cancelled. The land has gone back to " + (seller ? seller.node.name : sale.sellerName) + ".");
+    render();
+  }
+
+  function confirmEdit(id) {
+    var info = findPerson(id);
+    if (!info) return;
+    var name = document.getElementById("edit-name-" + id).value.trim();
+    if (!name) { panelError("Please write the name."); return; }
+    if (info.parent === null) {
+      var landText = document.getElementById("edit-land-" + id).value.trim();
+      var land = Number(landText);
+      if (landText === "" || !isFinite(land) || land < 0) {
+        panelError("Total land can be 0, but not less than 0."); return;
+      }
+      var oldBase = info.node.base, oldUnit = info.node.unit;
+      info.node.base = land;
+      info.node.unit = document.getElementById("edit-unit-" + id).value;
+      var bad = negativePersonName();
+      if (bad) {
+        info.node.base = oldBase; info.node.unit = oldUnit;
+        panelError("This change will make " + bad + "’s land less than zero, because some land was already sold. Keep more land, or cancel that sale first.");
+        return;
+      }
+    }
+    info.node.name = name;
+    openPanel = null;
+    showMessage("Changes saved for " + name + ". All shares have been calculated again.");
+    render();
+  }
+
+  function confirmDelete(id) {
+    var info = findPerson(id);
+    if (!info) return;
+    var name = info.node.name;
+    if (info.parent === null) {
+      state.roots = state.roots.filter(function (r) { return r.id !== id; });
+    } else {
+      info.parent.children = info.parent.children.filter(function (c) { return c.id !== id; });
+    }
+    openPanel = null;
+    showMessage(name + " removed. Shares have been calculated again.");
+    render();
+  }
+
+  /* ---------- tools ---------- */
+  function downloadData() {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "land-division-data.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    showMessage("Data file downloaded. Keep it safe — use “Load Data File” to bring this data back.");
+  }
+
+  // Imported files are untrusted: rebuild every record from scratch with
+  // fresh ids, known units only, and plain numbers, so nothing from the
+  // file can be injected into the page as markup.
+  function sanitizeData(data) {
+    if (!data || !Array.isArray(data.roots)) throw new Error("bad file");
+    var idMap = {};
+    function num(v, fallback) {
+      var n = Number(v);
+      return isFinite(n) ? n : fallback;
+    }
+    function cleanNode(n, isRoot) {
+      if (!n || typeof n.name !== "string" || !Array.isArray(n.children)) throw new Error("bad file");
+      var clean = {
+        id: uid(),
+        name: n.name.slice(0, 200),
+        base: isRoot ? Math.max(0, num(n.base, 0)) : null,
+        unit: isRoot ? knownUnit(n.unit) : null,
+        adj: num(n.adj, 0),
+        children: []
+      };
+      if (typeof n.id === "string" && !idMap[n.id]) idMap[n.id] = clean.id;
+      clean.children = n.children.map(function (c) { return cleanNode(c, false); });
+      return clean;
+    }
+    var roots = data.roots.map(function (r) { return cleanNode(r, true); });
+    var sales = [];
+    if (Array.isArray(data.sales)) {
+      data.sales.forEach(function (s) {
+        if (!s || !idMap[s.sellerId] || !idMap[s.buyerId]) return;
+        var amountSeller = num(s.amountSeller, NaN);
+        var amountBuyer = num(s.amountBuyer, NaN);
+        if (!(amountSeller > 0) || !(amountBuyer > 0)) return;
+        sales.push({
+          id: uid(),
+          sellerId: idMap[s.sellerId],
+          buyerId: idMap[s.buyerId],
+          sellerName: typeof s.sellerName === "string" ? s.sellerName.slice(0, 200) : "",
+          buyerName: typeof s.buyerName === "string" ? s.buyerName.slice(0, 200) : "",
+          amountSeller: amountSeller,
+          amountBuyer: amountBuyer,
+          sellerUnit: knownUnit(s.sellerUnit),
+          buyerUnit: knownUnit(s.buyerUnit),
+          buyerWasNew: s.buyerWasNew === true
+        });
+      });
+    }
+    return { roots: roots, sales: sales };
+  }
+  function loadData(file) {
+    var err = document.getElementById("tools-error");
+    err.classList.remove("show");
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = sanitizeData(JSON.parse(String(reader.result)));
+        state = data;
+        openPanel = null;
+        showMessage("Data loaded. All families and land are back.");
+        render();
+      } catch (e) {
+        err.textContent = "This file could not be read. Please choose the land-division-data.json file downloaded from this page.";
+        err.classList.add("show");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function copyFinalShares() {
+    var landMap = computeLand();
+    var lines = ["Land Division — Final Shares", ""];
+    state.roots.forEach(function (root) {
+      lines.push("Family of " + root.name + ":");
+      leavesOf(root, landMap).forEach(function (leaf) {
+        lines.push(leaf.node.name + " — " + fmt(leaf.land) + " " + unitShort(root.unit));
+      });
+      lines.push("");
+    });
+    if (state.sales.length) {
+      lines.push("Land sold:");
+      state.sales.forEach(function (s) {
+        lines.push(s.sellerName + " sold " + fmt(s.amountSeller) + " " + unitShort(s.sellerUnit) + " to " + s.buyerName);
+      });
+    }
+    var text = lines.join("\n");
+    function done() { showMessage("Final shares copied. You can paste them in WhatsApp or anywhere."); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) { /* clipboard unavailable */ }
+    ta.remove();
+  }
+
+  function loadExample() {
+    var ram = makePerson("Ram Singh", 12, "bigha");
+    var mohan = makePerson("Mohan", null, null);
+    var sohan = makePerson("Sohan", null, null);
+    var rohan = makePerson("Rohan", null, null);
+    var arjun = makePerson("Arjun", null, null);
+    var karan = makePerson("Karan", null, null);
+    mohan.children = [arjun, karan];
+    ram.children = [mohan, sohan, rohan];
+    rohan.adj = -1;  // Rohan sold 1 bigha
+    sohan.adj = 1;   // to Sohan
+    state = {
+      roots: [ram],
+      sales: [{
+        id: uid(), sellerId: rohan.id, buyerId: sohan.id,
+        sellerName: "Rohan", buyerName: "Sohan",
+        amountSeller: 1, amountBuyer: 1,
+        sellerUnit: "bigha", buyerUnit: "bigha", buyerWasNew: false
+      }]
+    };
+    openPanel = null;
+    showMessage("This is only an example: Ram Singh had 12 Bigha, divided among 3 sons (4 Bigha each). Mohan’s 4 Bigha divided between his 2 sons. Rohan sold 1 Bigha to Sohan. Press “Clear All” to remove the example and add your own family.");
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ---------- wiring ---------- */
+  document.getElementById("new-unit").innerHTML = unitOptions("bigha");
+  document.getElementById("add-person-btn").addEventListener("click", function () { clearMessage(); addPerson(); });
+  ["new-name", "new-land"].forEach(function (id) {
+    document.getElementById(id).addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { clearMessage(); addPerson(); }
+    });
+  });
+  document.getElementById("download-btn").addEventListener("click", downloadData);
+  var loadFile = document.getElementById("load-file");
+  document.getElementById("load-btn").addEventListener("click", function () { loadFile.click(); });
+  loadFile.addEventListener("change", function () {
+    if (loadFile.files && loadFile.files[0]) loadData(loadFile.files[0]);
+    loadFile.value = "";
+  });
+  document.getElementById("copy-btn").addEventListener("click", copyFinalShares);
+  document.getElementById("example-btn").addEventListener("click", loadExample);
+  document.getElementById("clear-btn").addEventListener("click", function () {
+    if (!state.roots.length) { showMessage("There is nothing to clear."); return; }
+    if (openPanel && openPanel.type === "clear") {
+      state = { roots: [], sales: [] };
+      openPanel = null;
+      showMessage("All data cleared.");
+      render();
+    } else {
+      openPanel = { type: "clear", id: "" };
+      showMessage("Press “Clear All” one more time to remove everything. Download the data file first if you want to keep it.");
+    }
+  });
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("[data-action]") : null;
+    if (!btn) return;
+    var action = btn.getAttribute("data-action");
+    var id = btn.getAttribute("data-id");
+    if (action === "close-panel") { openPanel = null; render(); return; }
+    if (action === "confirm-son") { confirmSon(id); return; }
+    if (action === "confirm-sell") { confirmSell(id); return; }
+    if (action === "confirm-edit") { confirmEdit(id); return; }
+    if (action === "confirm-delete") { confirmDelete(id); return; }
+    if (action === "cancel-sale") { cancelSale(id); return; }
+    var typeMap = { "open-son": "son", "open-sell": "sell", "open-edit": "edit", "open-delete": "delete" };
+    if (typeMap[action]) {
+      clearMessage();
+      openPanel = (openPanel && openPanel.type === typeMap[action] && openPanel.id === id)
+        ? null : { type: typeMap[action], id: id };
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
